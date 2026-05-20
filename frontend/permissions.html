@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Permission Manager - LabNexus ELN</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* CSS Variables for Light/Dark Mode */
+        :root {
+            --bg-primary: #f0f4f8;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --text-primary: #1a2c3e;
+            --text-secondary: #64748b;
+            --text-muted: #94a3b8;
+            --border-color: #e2e8f0;
+            --accent-primary: #3b82f6;
+            --accent-secondary: #8b5cf6;
+            --accent-gradient: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 100%);
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --hover-bg: #f1f5f9;
+        }
+
+        body.dark {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border-color: #334155;
+            --accent-primary: #60a5fa;
+            --accent-secondary: #a78bfa;
+            --shadow: 0 1px 3px rgba(0,0,0,0.3);
+            --hover-bg: #334155;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 24px;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 32px;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            background: var(--accent-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .card-body {
+            padding: 24px;
+        }
+
+        /* User Selector */
+        .user-selector {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .selector-group {
+            display: flex;
+            gap: 16px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .selector-group select, .selector-group input {
+            padding: 10px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: var(--bg-secondary);
+            color: var(--text-primary);
+            min-width: 200px;
+            font-size: 14px;
+        }
+
+        /* Permission Grid */
+        .permissions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .permission-category {
+            background: var(--bg-primary);
+            border-radius: 16px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+
+        .category-title {
+            font-weight: 700;
+            font-size: 16px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid var(--accent-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .permission-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .permission-item:last-child {
+            border-bottom: none;
+        }
+
+        .permission-info {
+            flex: 1;
+        }
+
+        .permission-name {
+            font-weight: 500;
+            font-size: 14px;
+            margin-bottom: 4px;
+        }
+
+        .permission-desc {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--border-color);
+            transition: 0.3s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--accent-primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        /* Role Badges */
+        .role-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .role-admin { background: #ef4444; color: white; }
+        .role-manager { background: #f59e0b; color: white; }
+        .role-lead { background: #10b981; color: white; }
+        .role-member { background: #3b82f6; color: white; }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: var(--accent-gradient);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 2px 8px rgba(59,130,246,0.3);
+        }
+
+        .btn-secondary {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--hover-bg);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        /* Template Cards */
+        .template-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-top: 16px;
+        }
+
+        .template-card {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 16px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 2px solid transparent;
+        }
+
+        .template-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-2px);
+        }
+
+        .template-card.selected {
+            border-color: var(--accent-primary);
+            background: var(--bg-secondary);
+        }
+
+        .template-title {
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .template-desc {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Stats Summary */
+        .stats-summary {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-chip {
+            background: var(--bg-primary);
+            padding: 12px 20px;
+            border-radius: 12px;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 28px;
+            max-width: 450px;
+            width: 90%;
+        }
+
+        .modal-content input, .modal-content textarea {
+            width: 100%;
+            padding: 10px 12px;
+            margin: 12px 0;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: var(--success);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            z-index: 1100;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 16px; }
+            .permissions-grid { grid-template-columns: 1fr; }
+            .selector-group select { width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 Permission Manager</h1>
+            <div>
+                <button class="btn btn-secondary" onclick="location.href='index.html'">← Back to App</button>
+                <button class="btn btn-secondary" onclick="toggleTheme()" style="margin-left: 8px;">🌙 Dark Mode</button>
+            </div>
+        </div>
+
+        <!-- User Selector Card -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">👤 Select User to Configure</div>
+            </div>
+            <div class="card-body">
+                <div class="user-selector">
+                    <div class="selector-group">
+                        <select id="roleFilter" onchange="filterUsersByRole()" style="flex: 1;">
+                            <option value="all">All Users</option>
+                            <option value="admin">Administrators</option>
+                            <option value="manager">Managers</option>
+                            <option value="lead">Lead Researchers</option>
+                            <option value="member">Team Members</option>
+                        </select>
+                        <select id="userSelect" onchange="loadUserPermissions()" style="flex: 2;">
+                            <option value="">Select a user to configure permissions</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="applyToAll()">📋 Apply to All</button>
+                    </div>
+                </div>
+                <div id="selectedUserInfo" style="margin-top: 12px; font-size: 13px; color: var(--text-muted);"></div>
+            </div>
+        </div>
+
+        <!-- Permission Templates Card -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">📋 Quick Permission Templates</div>
+                <button class="btn btn-secondary" onclick="openTemplateModal()">💾 Save Current as Template</button>
+            </div>
+            <div class="card-body">
+                <div class="template-grid" id="templateGrid">
+                    <!-- Templates will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Screens & Permissions Grid -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">📱 Screen & Feature Access</div>
+                <div>
+                    <button class="btn btn-secondary" onclick="selectAll()">✅ Select All</button>
+                    <button class="btn btn-secondary" onclick="deselectAll()">❌ Deselect All</button>
+                    <button class="btn btn-primary" onclick="savePermissions()">💾 Save Permissions</button>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="permissions-grid" id="permissionsGrid">
+                    <!-- Permissions will be loaded here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Batch Update Card -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">⚡ Batch Update</div>
+            </div>
+            <div class="card-body">
+                <div style="display: flex; gap: 16px; flex-wrap: wrap; align-items: center;">
+                    <select id="batchRoleSelect" style="padding: 10px; border-radius: 8px; background: var(--bg-primary); color: var(--text-primary); min-width: 180px;">
+                        <option value="admin">All Administrators</option>
+                        <option value="manager">All Managers</option>
+                        <option value="lead">All Lead Researchers</option>
+                        <option value="member">All Team Members</option>
+                    </select>
+                    <button class="btn btn-secondary" onclick="copyFromTemplate()">📋 Copy from Template</button>
+                    <button class="btn btn-primary" onclick="applyBatchUpdate()">Apply to Selected Role</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Permission Summary Card -->
+        <div class="card">
+            <div class="card-header">
+                <div class="card-title">📊 Permission Summary</div>
+            </div>
+            <div class="card-body">
+                <div class="stats-summary" id="permissionSummary">
+                    <!-- Summary will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Template Save Modal -->
+    <div id="templateModal" class="modal">
+        <div class="modal-content">
+            <h3 style="margin-bottom: 16px;">💾 Save Permission Template</h3>
+            <input type="text" id="templateName" placeholder="Template Name (e.g., 'Full Access for Leads')">
+            <textarea id="templateDesc" rows="3" placeholder="Description (optional)"></textarea>
+            <div style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 20px;">
+                <button class="btn btn-secondary" onclick="closeTemplateModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveTemplate()">Save Template</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Sample users data
+        let users = [
+            { id: 1, name: "Admin User", email: "admin@labnexus.com", role: "admin", department: "IT" },
+            { id: 2, name: "Manager User", email: "manager@labnexus.com", role: "manager", department: "Operations" },
+            { id: 3, name: "Lead User", email: "lead@labnexus.com", role: "lead", department: "Molecular Biology" },
+            { id: 4, name: "Member User", email: "member@labnexus.com", role: "member", department: "Genomics" },
+            { id: 5, name: "Dr. Sarah Chen", email: "sarah@labnexus.com", role: "lead", department: "CRISPR Research" },
+            { id: 6, name: "Dr. James Wilson", email: "james@labnexus.com", role: "member", department: "Protein Sciences" }
+        ];
+
+        // Permission categories and items
+        const permissionCategories = [
+            {
+                name: "📊 Dashboard & Overview",
+                icon: "📊",
+                permissions: [
+                    { id: "view_dashboard", name: "View Dashboard", desc: "Access main dashboard with statistics", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: true },
+                    { id: "view_analytics", name: "View Analytics", desc: "See experiment analytics and charts", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: false },
+                    { id: "export_reports", name: "Export Reports", desc: "Download reports as PDF/Excel", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: false }
+                ]
+            },
+            {
+                name: "🔬 Experiments",
+                icon: "🔬",
+                permissions: [
+                    { id: "view_experiments", name: "View Experiments", desc: "See list of experiments", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: true },
+                    { id: "create_experiment", name: "Create Experiment", desc: "Create new experiments", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: true },
+                    { id: "edit_experiment", name: "Edit Experiment", desc: "Modify existing experiments", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: false },
+                    { id: "delete_experiment", name: "Delete Experiment", desc: "Remove experiments", defaultAdmin: true, defaultManager: true, defaultLead: false, defaultMember: false },
+                    { id: "view_team_experiments", name: "View Team Experiments", desc: "See experiments from team members", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: false }
+                ]
+            },
+            {
+                name: "👥 Team & Collaboration",
+                icon: "👥",
+                permissions: [
+                    { id: "view_team", name: "View Team Members", desc: "See list of team members", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: false },
+                    { id: "share_experiments", name: "Share Experiments", desc: "Share experiments with others", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: false },
+                    { id: "comment_on_experiments", name: "Comment on Experiments", desc: "Add comments to experiments", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: true },
+                    { id: "view_shared_with_me", name: "View Shared Experiments", desc: "See experiments shared with me", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: true }
+                ]
+            },
+            {
+                name: "📈 Reports & Analytics",
+                icon: "📈",
+                permissions: [
+                    { id: "view_reports", name: "View Reports", desc: "Access reports section", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: false },
+                    { id: "generate_reports", name: "Generate Reports", desc: "Create custom reports", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: false },
+                    { id: "export_data", name: "Export Data", desc: "Export experiment data", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: false }
+                ]
+            },
+            {
+                name: "⚙️ Settings",
+                icon: "⚙️",
+                permissions: [
+                    { id: "view_settings", name: "View Settings", desc: "Access settings page", defaultAdmin: true, defaultManager: true, defaultLead: false, defaultMember: false },
+                    { id: "edit_profile", name: "Edit Profile", desc: "Update personal profile", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: true },
+                    { id: "manage_notifications", name: "Manage Notifications", desc: "Configure notification preferences", defaultAdmin: true, defaultManager: true, defaultLead: true, defaultMember: true }
+                ]
+            },
+            {
+                name: "🔐 Admin Features",
+                icon: "🔐",
+                permissions: [
+                    { id: "manage_users", name: "Manage Users", desc: "Add/edit/delete users", defaultAdmin: true, defaultManager: true, defaultLead: false, defaultMember: false },
+                    { id: "manage_roles", name: "Manage Roles", desc: "Assign user roles", defaultAdmin: true, defaultManager: false, defaultLead: false, defaultMember: false },
+                    { id: "audit_logs", name: "View Audit Logs", desc: "See system audit trail", defaultAdmin: true, defaultManager: true, defaultLead: false, defaultMember: false }
+                ]
+            }
+        ];
+
+        // User permissions storage
+        let userPermissions = {};
+
+        // Templates storage
+        let permissionTemplates = [
+            { id: 1, name: "🎯 Full Access (Admin)", description: "Complete system access for administrators", permissions: {} },
+            { id: 2, name: "📊 Manager Access", description: "Team management and experiment oversight", permissions: {} },
+            { id: 3, name: "🔬 Lead Researcher", description: "Create and share experiments with team", permissions: {} },
+            { id: 4, name: "👤 Standard Member", description: "Basic access for team members", permissions: {} },
+            { id: 5, name: "👁️ Read Only", description: "View only access to experiments", permissions: {} }
+        ];
+
+        let currentUserId = null;
+        let currentTheme = 'light';
+
+        // Initialize default permissions
+        function initDefaultPermissions() {
+            users.forEach(user => {
+                if (!userPermissions[user.id]) {
+                    userPermissions[user.id] = {};
+                    permissionCategories.forEach(category => {
+                        category.permissions.forEach(perm => {
+                            if (user.role === 'admin') {
+                                userPermissions[user.id][perm.id] = perm.defaultAdmin;
+                            } else if (user.role === 'manager') {
+                                userPermissions[user.id][perm.id] = perm.defaultManager;
+                            } else if (user.role === 'lead') {
+                                userPermissions[user.id][perm.id] = perm.defaultLead;
+                            } else {
+                                userPermissions[user.id][perm.id] = perm.defaultMember;
+                            }
+                        });
+                    });
+                }
+            });
+        }
+
+        // Populate user select dropdown
+        function populateUserSelect() {
+            const roleFilter = document.getElementById('roleFilter').value;
+            const userSelect = document.getElementById('userSelect');
+            
+            let filteredUsers = users;
+            if (roleFilter !== 'all') {
+                filteredUsers = users.filter(u => u.role === roleFilter);
+            }
+            
+            userSelect.innerHTML = '<option value="">-- Select a user --</option>' +
+                filteredUsers.map(user => `<option value="${user.id}">${user.name} (${user.role.toUpperCase()}) - ${user.department}</option>`).join('');
+        }
+
+        function filterUsersByRole() {
+            populateUserSelect();
+        }
+
+        // Load user permissions
+        function loadUserPermissions() {
+            const userId = document.getElementById('userSelect').value;
+            if (!userId) return;
+            
+            currentUserId = parseInt(userId);
+            const user = users.find(u => u.id === currentUserId);
+            
+            document.getElementById('selectedUserInfo').innerHTML = `
+                <span class="role-badge role-${user.role}">${user.role.toUpperCase()}</span>
+                <span style="margin-left: 12px;">📧 ${user.email}</span>
+                <span style="margin-left: 12px;">🏢 ${user.department}</span>
+            `;
+            
+            renderPermissionsGrid();
+        }
+
+        // Render permissions grid
+        function renderPermissionsGrid() {
+            const permissions = currentUserId && userPermissions[currentUserId] ? userPermissions[currentUserId] : {};
+            
+            const grid = document.getElementById('permissionsGrid');
+            grid.innerHTML = permissionCategories.map(category => `
+                <div class="permission-category">
+                    <div class="category-title">
+                        <span>${category.icon}</span> ${category.name}
+                    </div>
+                    ${category.permissions.map(perm => `
+                        <div class="permission-item">
+                            <div class="permission-info">
+                                <div class="permission-name">${perm.name}</div>
+                                <div class="permission-desc">${perm.desc}</div>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="perm_${perm.id}" ${permissions[perm.id] ? 'checked' : ''} ${!currentUserId ? 'disabled' : ''} onchange="updatePermission('${perm.id}', this.checked)">
+                                <span class="slider"></span>
+                            </label>
+                        </div>
+                    `).join('')}
+                </div>
+            `).join('');
+            
+            updatePermissionSummary();
+        }
+
+        // Update single permission
+        function updatePermission(permId, value) {
+            if (currentUserId && userPermissions[currentUserId]) {
+                userPermissions[currentUserId][permId] = value;
+                updatePermissionSummary();
+                showToast(`Permission updated`, 'success');
+            }
+        }
+
+        // Select all permissions
+        function selectAll() {
+            if (currentUserId && userPermissions[currentUserId]) {
+                permissionCategories.forEach(category => {
+                    category.permissions.forEach(perm => {
+                        userPermissions[currentUserId][perm.id] = true;
+                    });
+                });
+                renderPermissionsGrid();
+                showToast('All permissions selected', 'success');
+            } else {
+                showToast('Please select a user first', 'warning');
+            }
+        }
+
+        // Deselect all permissions
+        function deselectAll() {
+            if (currentUserId && userPermissions[currentUserId]) {
+                permissionCategories.forEach(category => {
+                    category.permissions.forEach(perm => {
+                        userPermissions[currentUserId][perm.id] = false;
+                    });
+                });
+                renderPermissionsGrid();
+                showToast('All permissions deselected', 'success');
+            } else {
+                showToast('Please select a user first', 'warning');
+            }
+        }
+
+        // Save permissions
+        function savePermissions() {
+            if (!currentUserId) {
+                showToast('Please select a user first', 'warning');
+                return;
+            }
+            showToast('Permissions saved successfully!', 'success');
+            updatePermissionSummary();
+        }
+
+        // Apply to all users with same role
+        function applyToAll() {
+            if (!currentUserId) {
+                showToast('Please select a user first', 'warning');
+                return;
+            }
+            
+            const sourceUser = users.find(u => u.id === currentUserId);
+            const targetUsers = users.filter(u => u.role === sourceUser.role && u.id !== currentUserId);
+            
+            targetUsers.forEach(user => {
+                userPermissions[user.id] = { ...userPermissions[currentUserId] };
+            });
+            
+            showToast(`Applied permissions to ${targetUsers.length} other ${sourceUser.role}(s)`, 'success');
+            updatePermissionSummary();
+        }
+
+        // Batch update by role
+        function applyBatchUpdate() {
+            const role = document.getElementById('batchRoleSelect').value;
+            
+            if (!currentUserId) {
+                showToast('Please select a user as template first', 'warning');
+                return;
+            }
+            
+            const targetUsers = users.filter(u => u.role === role);
+            targetUsers.forEach(user => {
+                userPermissions[user.id] = { ...userPermissions[currentUserId] };
+            });
+            
+            showToast(`Updated permissions for ${targetUsers.length} ${role}(s)`, 'success');
+            updatePermissionSummary();
+        }
+
+        // Copy from template
+        function copyFromTemplate() {
+            showToast('Select a template from the templates section above', 'info');
+        }
+
+        // Update permission summary
+        function updatePermissionSummary() {
+            const roleStats = {
+                admin: { total: 0, enabled: 0, users: [] },
+                manager: { total: 0, enabled: 0, users: [] },
+                lead: { total: 0, enabled: 0, users: [] },
+                member: { total: 0, enabled: 0, users: [] }
+            };
+            
+            users.forEach(user => {
+                const perms = userPermissions[user.id] || {};
+                const enabledCount = Object.values(perms).filter(v => v === true).length;
+                const totalPerms = permissionCategories.reduce((sum, cat) => sum + cat.permissions.length, 0);
+                
+                roleStats[user.role].total++;
+                roleStats[user.role].enabled += enabledCount;
+            });
+            
+            const summaryDiv = document.getElementById('permissionSummary');
+            summaryDiv.innerHTML = `
+                <div class="stat-chip">
+                    <strong>👑 Admins</strong><br>
+                    ${roleStats.admin.total} users · Avg. ${Math.round(roleStats.admin.enabled / roleStats.admin.total)}/18 permissions
+                </div>
+                <div class="stat-chip">
+                    <strong>📊 Managers</strong><br>
+                    ${roleStats.manager.total} users · Avg. ${Math.round(roleStats.manager.enabled / roleStats.manager.total)}/18 permissions
+                </div>
+                <div class="stat-chip">
+                    <strong>🔬 Leads</strong><br>
+                    ${roleStats.lead.total} users · Avg. ${Math.round(roleStats.lead.enabled / roleStats.lead.total)}/18 permissions
+                </div>
+                <div class="stat-chip">
+                    <strong>👤 Members</strong><br>
+                    ${roleStats.member.total} users · Avg. ${Math.round(roleStats.member.enabled / roleStats.member.total)}/18 permissions
+                </div>
+            `;
+        }
+
+        // Templates functions
+        function renderTemplates() {
+            const templateGrid = document.getElementById('templateGrid');
+            templateGrid.innerHTML = permissionTemplates.map(template => `
+                <div class="template-card" onclick="applyTemplate(${template.id})">
+                    <div class="template-title">📋 ${template.name}</div>
+                    <div class="template-desc">${template.description}</div>
+                </div>
+            `).join('');
+        }
+
+        function applyTemplate(templateId) {
+            if (!currentUserId) {
+                showToast('Please select a user first', 'warning');
+                return;
+            }
+            
+            const template = permissionTemplates.find(t => t.id === templateId);
+            if (template) {
+                // Apply template permissions (in real app, would load from stored template)
+                showToast(`Applied "${template.name}" template`, 'success');
+            }
+        }
+
+        function openTemplateModal() {
+            if (!currentUserId) {
+                showToast('Please select a user first to save as template', 'warning');
+                return;
+            }
+            document.getElementById('templateModal').classList.add('active');
+        }
+
+        function closeTemplateModal() {
+            document.getElementById('templateModal').classList.remove('active');
+            document.getElementById('templateName').value = '';
+            document.getElementById('templateDesc').value = '';
+        }
+
+        function saveTemplate() {
+            const name = document.getElementById('templateName').value;
+            const desc = document.getElementById('templateDesc').value;
+            
+            if (!name) {
+                showToast('Please enter a template name', 'error');
+                return;
+            }
+            
+            const newTemplate = {
+                id: permissionTemplates.length + 1,
+                name: name,
+                description: desc || 'Custom permission template',
+                permissions: currentUserId ? { ...userPermissions[currentUserId] } : {}
+            };
+            
+            permissionTemplates.push(newTemplate);
+            renderTemplates();
+            closeTemplateModal();
+            showToast('Template saved successfully!', 'success');
+        }
+
+        // Theme management
+        function toggleTheme() {
+            if (currentTheme === 'light') {
+                document.body.classList.add('dark');
+                currentTheme = 'dark';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.body.classList.remove('dark');
+                currentTheme = 'light';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        function loadTheme() {
+            const savedTheme = localStorage.getItem('theme');
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark');
+                currentTheme = 'dark';
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.style.background = type === 'success' ? '#10b981' : type === 'error' ? '#ef4444' : '#f59e0b';
+            toast.innerText = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        // Initialize
+        function init() {
+            loadTheme();
+            initDefaultPermissions();
+            populateUserSelect();
+            renderPermissionsGrid();
+            renderTemplates();
+        }
+
+        init();
+    </script>
+</body>
+</html>
